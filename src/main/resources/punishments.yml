@@ -1,0 +1,73 @@
+# Placeholders:
+#   <player>      player name
+#   <uuid>        player UUID
+#   <check_name>  name of the check that flagged
+#   <vl>          how many times this group has flagged the player
+#   <verbose>     extra detail from the check
+#   <labels>      labels the model attached to this detection, comma separated, empty when none
+#
+# Special actions:
+#   [alert]              tell staff with foxac.alerts
+#   [log]                write the flag to the database, so it shows in /foxac logs
+#   [broadcast] <text>   send a message to everyone online
+#   [reset]              set this group's violation level back to zero
+#   [wait] <time>        pause before the next action (10s, 40t, 500ms)
+#
+# labels: an optional list under a group. The group then only fires when the detection carries
+#         one of those labels; leave it out and the group fires on every detection of its checks.
+#         Label names are matched loosely, so "Aim Assist", aim-assist and aim_assist are one label.
+#
+# Splitting a check by label:
+#
+#   Punishments:
+#     AI-Aim:
+#       checks: ["AI"]
+#       labels: ["aim"]
+#       actions: { 1: ["[alert]", "[log]"], 3: ["tempban <player> 1d Aim assistance."] }
+#     AI-Trigger:
+#       checks: ["AI"]
+#       labels: ["trigger"]
+#       actions: { 1: ["[alert]", "[log]"], 5: ["tempban <player> 6h Auto clicking."] }
+#     AI:                      # keep this one, with no labels: key
+#       checks: ["AI"]
+#       actions: { 1: ["[alert]", "[log]"] }
+#
+#         Without that last group, a detection with an unlisted label goes unpunished.
+#         Every matching group fires.
+#
+# Anything else is run from the console as a command.
+#
+# A step runs when the violation level reaches its number and stays in force until the next
+# step. Levels are kept between sessions until [reset] clears them.
+
+Punishments:
+  AI:
+    checks:
+      - "AI"
+    actions:
+      1:
+        - "[alert]"
+        - "[log]"
+        - "kick <player> Your combat looked unusual. Reconnect and keep playing."
+      3:
+        - "[alert]"
+        - "[log]"
+        - "tempban <player> 1h Your combat looked unusual."
+      6:
+        - "[alert]"
+        - "[log]"
+        - "tempban <player> 6h Your combat looked unusual."
+      12:
+        - "[alert]"
+        - "[log]"
+        - "tempban <player> 1d Your combat looked unusual."
+      20:
+        - "[alert]"
+        - "[log]"
+        - "tempban <player> 7d Your combat looked unusual."
+      30:
+        - "[alert]"
+        - "[log]"
+        - "[broadcast] <gradient:#FF8C00:#FFD580>FoxAC</gradient> <gray>banned</gray> <white><player></white> <gray>for 30 days.</gray>"
+        - "tempban <player> 30d Your combat looked unusual."
+        - "[reset]"

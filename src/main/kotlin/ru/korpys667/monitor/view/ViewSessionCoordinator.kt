@@ -1,0 +1,150 @@
+/*
+ * This file is part of FoxAC - https://github.com/korpys667/FoxAC
+ * Copyright (C) 2026 korpys667
+ *
+ * FoxAC is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * FoxAC is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <http://www.gnu.org/licenses/>.
+ */
+package ru.korpys667.monitor.view
+
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import org.bukkit.Bukkit
+import org.bukkit.entity.Player
+import ru.korpys667.FoxAC
+import ru.korpys667.monitor.core.ComponentCache
+import ru.korpys667.monitor.core.ScoreboardPacketBridge
+import ru.korpys667.monitor.core.ScoreboardSlotRegistry
+import ru.korpys667.monitor.core.SlotClaim
+import ru.korpys667.scheduler.SchedulerService
+
+internal class ViewSessionCoordinator(
+  private val plugin: FoxAC,
+  private val scheduler: SchedulerService,
+  componentCache: ComponentCache,
+  tagRenderer: ViewTagRenderer,
+  private val slotRegistry: ScoreboardSlotRegistry,
+  private val bridge: ScoreboardPacketBridge,
+) {
+  private val sessions = ConcurrentHashMap<UUID, ViewSession>()
+  private val teamBridge = ViewTeamPacketBridge(componentCache)
+  private val tracker = ViewTargetTracker(tagRenderer, teamBridge, bridge)
+  private val slotGuard = ViewSlotGuard(plugin, tracker, bridge) { viewerId -> sessions[viewerId] }
+
+  fun session(viewerId: UUID): ViewSession? = sessions[viewerId]
+
+  val activeViewerIds: List<UUID>
+    get() = sessions.keys.toList()
+
+  fun enable(viewer: Player, config: ViewRuntimeConfig) {
+    val viewerId = viewer.uniqueId
+    if (sessions.containsKey(viewerId)) {
+      return
+    }
+
+    val objectiveName =
+      if (config.placement == ViewPlacement.BELOW_NAME) {
+        objectiveNameForViewer(viewerId)
+      } else {
+        null
+      }
+
+    val session = ViewSession(config, config.placement, objectiveName)
+    sessions[viewerId] = session
+
+    if (session.usesBelowName()) {
+      bridge.createObjective(viewer, config.objectiveSpec(objectiveName!!))
+      slotRegistry.claim(viewerId, SlotClaim(config.slot, objectiveName, slotGuard))
+    }
+
+    tracker.bootstrapTrackedTargets(viewer, session)
+    tracker.refreshTrackedTargets(viewer, session)
+    session.task =
+      scheduler.runTimer(
+        viewer,
+        Runnable { refreshViewer(viewerId, ::resolveViewSessionViewer) },
+        1L,
+        config.updateTicks,
+      )
+  }
+
+  fun reload(config: ViewRuntimeConfig) {
+    for (viewerId in activeViewerIds) {
+      val viewer = Bukkit.getPlayer(viewerId)
+      disable(viewerId, viewer)
+      if (viewer != null && viewer.isOnline && viewer.hasPermission(VIEW_PERMISSION)) {
+        enable(viewer, config)
+      }
+    }
+  }
+
+  fun refreshViewer(viewerId: UUID, viewerResolver: (UUID) -> Player?) {
+    val session = sessions[viewerId] ?: return
+    val viewer = viewerResolver(viewerId) ?: return
+
+    if (session.shouldResync()) {
+      tracker.resyncTrackedTargets(viewer, session)
+    }
+    tracker.refreshTrackedTargets(viewer, session)
+  }
+
+  fun trackTarget(viewerId: UUID, target: Player) {
+    val session = sessions[viewerId] ?: return
+    tracker.trackTarget(session, target)
+  }
+
+  fun removeTrackedTarget(viewerId: UUID, targetId: UUID, fallbackTargetName: String?) {
+    val session = sessions[viewerId] ?: return
+    val viewer = resolveViewSessionViewer(viewerId) ?: return
+    tracker.removeTrackedTarget(viewer, session, targetId, fallbackTargetName)
+  }
+
+  fun removeTrackedEntities(viewerId: UUID, entityIds: IntArray) {
+    val session = sessions[viewerId] ?: return
+    val viewer = resolveViewSessionViewer(viewerId) ?: return
+    for (entityId in entityIds) {
+      val targetId = session.targetIdByEntityId(entityId) ?: continue
+      tracker.removeTrackedTarget(viewer, session, targetId, session.targetNameFor(targetId))
+    }
+  }
+
+  fun removeTargetFromAllSessions(targetId: UUID, targetName: String) {
+    for ((viewerId, session) in sessions.entries) {
+      val viewer = Bukkit.getPlayer(viewerId)
+      if (viewer != null && viewer.isOnline) {
+        tracker.removeTrackedTarget(viewer, session, targetId, targetName)
+      } else {
+        tracker.dropTrackedTarget(session, targetId, targetName)
+      }
+    }
+  }
+
+  fun disable(viewerId: UUID, viewerHint: Player?) {
+    val session = sessions.remove(viewerId) ?: return
+    session.task?.cancel()
+    slotRegistry.release(viewerId, session.config.slot)
+
+    val viewer = viewerHint ?: Bukkit.getPlayer(viewerId)
+    if (viewer != null && viewer.isOnline) {
+      if (session.usesBelowName()) {
+        session.belowObjectiveName?.let { bridge.removeObjective(viewer, it) }
+      } else {
+        tracker.clearTrackedTargets(viewer, session)
+      }
+    }
+
+    session.clearTargets()
+  }
+}
+
+private fun resolveViewSessionViewer(viewerId: UUID): Player? = Bukkit.getPlayer(viewerId)

@@ -1,0 +1,176 @@
+name: CI
+
+on:
+  push:
+    branches: [master, next/2.0]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Lint & Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@c1e323688fd81a25caa38c78aa6df2d33d3e20d9 # v4.8.0
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
+
+      - name: Check code style
+        run: ./gradlew spotlessCheck
+
+      - name: Run Detekt
+        run: ./gradlew detekt
+
+      - name: Run tests
+        run: ./gradlew test
+
+      - name: Run container-backed tests
+        run: ./gradlew --no-daemon containerTest
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: test-reports
+          path: build/reports/tests/
+          if-no-files-found: ignore
+
+  build:
+    name: Build
+    needs: check
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@c1e323688fd81a25caa38c78aa6df2d33d3e20d9 # v4.8.0
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
+
+      - name: Build shadow JAR
+        run: ./gradlew shadowJar
+
+      - name: Resolve shadow JAR path
+        id: shadow-jar
+        run: echo "path=$(./gradlew -q printShadowJarPath)" >> "$GITHUB_OUTPUT"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: FoxAC-${{ github.sha }}
+          path: ${{ steps.shadow-jar.outputs.path }}
+          if-no-files-found: error
+
+  release-candidate:
+    name: Release candidate
+    if: github.event_name == 'push' && github.ref == 'refs/heads/next/2.0'
+    needs: [check, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@c1e323688fd81a25caa38c78aa6df2d33d3e20d9 # v4.8.0
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
+
+      - name: Build shadow JAR
+        run: ./gradlew shadowJar -PfoxacVersion=2.0
+
+      - name: Resolve shadow JAR path
+        id: shadow-jar
+        run: echo "path=$(./gradlew -q printShadowJarPath -PfoxacVersion=2.0)" >> "$GITHUB_OUTPUT"
+
+      - name: Publish release candidate
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
+        with:
+          tag_name: rc-2.0
+          name: FoxAC 2.0
+          prerelease: true
+          make_latest: false
+          overwrite_files: true
+          body: |
+            Release candidate built from `${{ github.sha }}` on `${{ github.ref_name }}`.
+            Replaced by the next push to `${{ github.ref_name }}`.
+          files: ${{ steps.shadow-jar.outputs.path }}
+
+  snapshot-release:
+    name: Publish release
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: foxac-release
+      cancel-in-progress: false
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@c1e323688fd81a25caa38c78aa6df2d33d3e20d9 # v4.8.0
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
+
+      - name: Build shadow JAR
+        run: ./gradlew shadowJar -PfoxacVersion=2.0
+
+      - name: Resolve shadow JAR path
+        id: shadow-jar
+        run: echo "path=$(./gradlew -q printShadowJarPath -PfoxacVersion=2.0)" >> "$GITHUB_OUTPUT"
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          TAG="v2.0"
+          JAR="${{ steps.shadow-jar.outputs.path }}"
+
+          # Recreate the rolling release from scratch so it always contains exactly one asset.
+          gh release delete "$TAG" --yes --cleanup-tag || true
+
+          # Remove legacy releases/tags so v2.0 is the only published version.
+          for old in "v2.0.1" "2.0-snapshot" "rc-2.0"; do
+            gh release delete "$old" --yes --cleanup-tag || true
+            git push origin "refs/tags/$old" --delete || true
+          done
+
+          git tag --force "$TAG" "$GITHUB_SHA"
+          git push origin "refs/tags/$TAG" --force
+
+          gh release create "$TAG" "$JAR" \
+            --title "FoxAC 2.0" \
+            --notes "Auto-Built from \`$GITHUB_SHA\` on \`master\`. This release is replaced on every push to \`master\`." \
+            --latest
