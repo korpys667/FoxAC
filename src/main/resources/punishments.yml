@@ -37,6 +37,17 @@
 #
 # Anything else is run from the console as a command.
 #
+# The punishment animations:
+#   "foxac punish <player> <animation>" plays one of the cinematic shows and the next action waits
+#   until it ends, so a kick or a ban right after it runs on time. Available animations:
+#     phoenix - burning rune, particle wings, ascension, solar flare and landing rings
+#     vortex  - distortion rune, spinning accretion rings, collapse into a supernova
+#     tempest - storm rune, cloud crown, electric helices, lightning nova
+#   Without an animation name phoenix is used, so older "foxac punish <player>" entries keep
+#   working:
+#
+#     actions: { 30: ["[alert]", "foxac punish <player> vortex", "kick <player> Enough."] }
+#
 # A step runs when the violation level reaches its number and stays in force until the next
 # step. Levels are kept between sessions until [reset] clears them.
 
@@ -48,26 +59,21 @@ Punishments:
       1:
         - "[alert]"
         - "[log]"
-        - "kick <player> Your combat looked unusual. Reconnect and keep playing."
+        - "foxac punish <player> phoenix"
+        - "kick <player> Подозрение в использовании стороннего §6ПО"
       3:
         - "[alert]"
         - "[log]"
-        - "tempban <player> 1h Your combat looked unusual."
+        - "foxac punish <player> tempest"
+        - "kick <player> Подозрение в использовании стороннего §6ПО"
       6:
         - "[alert]"
         - "[log]"
-        - "tempban <player> 6h Your combat looked unusual."
+        - "foxac punish <player> vortex"
+        - "kick <player> Подозрение в использовании стороннего §6ПО"
       12:
         - "[alert]"
         - "[log]"
-        - "tempban <player> 1d Your combat looked unusual."
-      20:
-        - "[alert]"
-        - "[log]"
-        - "tempban <player> 7d Your combat looked unusual."
-      30:
-        - "[alert]"
-        - "[log]"
-        - "[broadcast] <gradient:#FF8C00:#FFD580>FoxAC</gradient> <gray>banned</gray> <white><player></white> <gray>for 30 days.</gray>"
-        - "tempban <player> 30d Your combat looked unusual."
+        - "foxac punish <player> phoenix"
+        - "tempban <player> 30d Подозрение в использовании стороннего §6ПО"
         - "[reset]"

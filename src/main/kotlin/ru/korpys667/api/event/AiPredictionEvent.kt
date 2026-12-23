@@ -1,6 +1,6 @@
 /*
  * This file is part of FoxAC - https://github.com/korpys667/FoxAC
- * Copyright (C) 2026 korpys667
+ * Copyright 2026 korpys667, Harmovskiy, Licensed under GPLv3.
  *
  * FoxAC is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -36,4 +36,6 @@ data class AiPredictionEvent(
   val flagged: Boolean,
   val labelBuffers: Map<String, Double> = emptyMap(),
   val labelProbabilities: Map<String, Double> = emptyMap(),
+  /** The probability the plugin actually displays: the leading label's, not the raw scalar. */
+  val shownProbability: Double = probability,
 ) : FoxACEvent

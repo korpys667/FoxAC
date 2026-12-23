@@ -1,6 +1,6 @@
 /*
  * This file is part of FoxAC - https://github.com/korpys667/FoxAC
- * Copyright (C) 2026 korpys667
+ * Copyright 2026 korpys667, Harmovskiy, Licensed under GPLv3.
  *
  * FoxAC is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -248,6 +248,35 @@ class SqlViolationDatabaseSqliteTest {
 
     violationDatabase.saveAiSnapshot(playerId, loaded.copy(windows = 950L))
     assertEquals(950L, violationDatabase.loadAiSnapshot(playerId)?.windows, "a second save updates")
+  }
+
+  @Test
+  fun `ai predictions round-trip newest first and prune by age`() {
+    val databaseFile = Files.createTempFile("foxac-sqlite-predictions-", ".db").toFile()
+    databaseFile.deleteOnExit()
+    val jdbcUrl = "jdbc:sqlite:${databaseFile.absolutePath}"
+    initSchema(jdbcUrl)
+    val database = Database.connect(jdbcUrl, driver = "org.sqlite.JDBC")
+    val violationDatabase = SqlViolationDatabase(mockk(relaxed = true), database)
+    val playerId = UUID.randomUUID()
+    val other = UUID.randomUUID()
+
+    violationDatabase.logAiPrediction(playerId, 0.12, 1_000L)
+    violationDatabase.logAiPrediction(playerId, 0.87, 2_000L)
+    violationDatabase.logAiPrediction(playerId, 0.50, 3_000L)
+    violationDatabase.logAiPrediction(other, 0.99, 4_000L)
+
+    val mine = violationDatabase.getAiPredictions(playerId, limit = 2)
+    assertEquals(listOf(0.50, 0.87), mine.map { it.probability }, "newest first, limited")
+    assertEquals(Instant.ofEpochMilli(3_000L), mine.first().createdAt)
+    assertEquals(1, violationDatabase.getAiPredictions(other, limit = 10).size)
+
+    assertEquals(2, violationDatabase.pruneAiPredictions(before = 2_500L))
+    assertEquals(
+      listOf(0.50),
+      violationDatabase.getAiPredictions(playerId, limit = 10).map { it.probability },
+    )
+    assertEquals(1, violationDatabase.getAiPredictions(other, limit = 10).size)
   }
 
   @Suppress("LongParameterList")

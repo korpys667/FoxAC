@@ -1,6 +1,6 @@
 /*
  * This file is part of FoxAC - https://github.com/korpys667/FoxAC
- * Copyright (C) 2026 korpys667
+ * Copyright 2026 korpys667, Harmovskiy, Licensed under GPLv3.
  *
  * This file contains code derived from GrimAC.
  * The original authors of GrimAC are credited below.
@@ -113,6 +113,34 @@ class SqlViolationDatabase(
         .limit(limit)
         .offset(((page - 1) * limit).toLong())
         .map(::toViolation)
+    }
+  }
+
+  override fun logAiPrediction(playerUUID: UUID, probability: Double, timestamp: Long) {
+    transaction(database) {
+      AiPredictions.insert {
+        it[uuid] = playerUUID.toString()
+        it[value] = probability
+        it[createdAt] = timestamp
+      }
+    }
+  }
+
+  override fun getAiPredictions(playerUUID: UUID, limit: Int): List<AiPrediction> {
+    return transaction(database) {
+      AiPredictions.selectAll()
+        .where { AiPredictions.uuid eq playerUUID.toString() }
+        .orderBy(AiPredictions.createdAt to SortOrder.DESC)
+        .limit(limit)
+        .map { row ->
+          AiPrediction(row[AiPredictions.value], Instant.ofEpochMilli(row[AiPredictions.createdAt]))
+        }
+    }
+  }
+
+  override fun pruneAiPredictions(before: Long): Int {
+    return transaction(database) {
+      AiPredictions.deleteWhere { AiPredictions.createdAt less before }
     }
   }
 
@@ -697,6 +725,20 @@ class SqlViolationDatabase(
     override val primaryKey = PrimaryKey(uuid)
   }
 
+  private object AiPredictions : Table("ai_predictions") {
+    val id: Column<Long> = long("id").autoIncrement()
+    val uuid: Column<String> = varchar("uuid", UUID_LENGTH)
+    val value: Column<Double> = double("probability")
+    val createdAt: Column<Long> = long("created_at")
+
+    override val primaryKey = PrimaryKey(id)
+
+    init {
+      index(isUnique = false, uuid, createdAt)
+      index(isUnique = false, createdAt)
+    }
+  }
+
   internal companion object {
     private const val UUID_LENGTH = 36
     private const val LABEL_LENGTH = 64
@@ -709,6 +751,7 @@ class SqlViolationDatabase(
         MitigationEvents,
         PlayerLogins,
         MonitorSettingsTable,
+        AiPredictions,
       )
 
     /**

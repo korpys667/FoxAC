@@ -1,6 +1,6 @@
 /*
  * This file is part of FoxAC - https://github.com/korpys667/FoxAC
- * Copyright (C) 2026 korpys667
+ * Copyright 2026 korpys667, Harmovskiy, Licensed under GPLv3.
  *
  * This file contains code derived from GrimAC.
  * The original authors of GrimAC are credited below.
@@ -33,6 +33,7 @@ import kotlinx.coroutines.withContext
 import net.kyori.adventure.platform.bukkit.BukkitAudiences
 import net.kyori.adventure.text.Component
 import org.bukkit.Bukkit
+import org.bukkit.entity.Player
 import org.spongepowered.configurate.ConfigurationNode
 import org.spongepowered.configurate.serialize.SerializationException
 import ru.korpys667.FoxAC
@@ -63,6 +64,7 @@ class PunishmentManager(
   private val scheduler: SchedulerService,
   private val coroutines: FoxACCoroutines,
   private val detectionReporter: DetectionReporter,
+  private val animation: PunishmentAnimation,
 ) {
   private val punishmentGroups = LinkedHashMap<String, PunishGroup>()
   private val database: ViolationDatabase = databaseManager.database
@@ -150,6 +152,9 @@ class PunishmentManager(
     }
   }
 
+  /** True while a punishment show is running for [player]; shows move the player with velocity. */
+  fun isAnimating(player: Player): Boolean = animation.isPlaying(player)
+
   @Suppress("ReturnCount")
   fun handleFlag(check: ICheck, labels: Set<String>, debug: String) {
     val playerName = foxacPlayer.player.name
@@ -162,6 +167,10 @@ class PunishmentManager(
     }
     if (foxacPlayer.exemptManager.isExempt(foxacPlayer.player)) {
       plugin.logger.info("[Punish] $checkName flag on $playerName ignored: player is exempt")
+      return
+    }
+    if (isAnimating(foxacPlayer.player)) {
+      plugin.logger.info("[Punish] $checkName flag on $playerName ignored: show is running")
       return
     }
 
@@ -286,8 +295,17 @@ class PunishmentManager(
         .replace("<verbose>", verbose)
         .replace("<labels>", displayLabels(labels))
 
+    // The punishment animation is awaited, so whatever follows it in punishments.yml
+    // (a kick, a ban) runs right after the show instead of racing it.
+    val animated = animationTarget(formattedCmd)
     runSync { Bukkit.dispatchCommand(Bukkit.getConsoleSender(), formattedCmd) }
+    if (animated != null) {
+      animation.awaitFinished(animated)
+    }
   }
+
+  private fun animationTarget(command: String): Player? =
+    animationTargetName(command)?.let(Bukkit::getPlayerExact)
 
   private suspend fun handleWait(argument: String?) {
     if (argument.isNullOrBlank()) {
@@ -433,4 +451,23 @@ class PunishmentManager(
     private val reportedUnmatched = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
     private val loadedSignature = java.util.concurrent.atomic.AtomicReference("")
   }
+}
+
+private const val PUNISH_TOKENS = 3
+private val COMMAND_WHITESPACE = Regex("\\s+")
+private val ANIMATION_ROOTS = setOf("foxac", "foxac:foxac")
+
+/**
+ * Returns the player name when [command] is the punishment animation (`foxac punish <player>` with
+ * an optional animation name after it), or null for anything else, including `foxac punish reset
+ * <player>`.
+ */
+internal fun animationTargetName(command: String): String? {
+  val tokens = command.trim().removePrefix("/").split(COMMAND_WHITESPACE)
+  val animation =
+    tokens.size >= PUNISH_TOKENS &&
+      tokens[0].lowercase(Locale.ROOT) in ANIMATION_ROOTS &&
+      tokens[1].equals("punish", ignoreCase = true) &&
+      !tokens[2].equals("reset", ignoreCase = true)
+  return if (animation) tokens[2] else null
 }

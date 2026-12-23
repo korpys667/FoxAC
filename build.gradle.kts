@@ -19,7 +19,7 @@ group = "ru.korpys667"
 
 version = (findProperty("foxacVersion") as? String)?.takeIf { it.isNotBlank() } ?: "2.0"
 
-val packetEventsSpigot = "com.github.retrooper:packetevents-spigot:2.13.0"
+val packetEventsSpigot = "com.github.retrooper:packetevents-spigot:2.15.1"
 
 repositories {
   mavenCentral()
@@ -461,6 +461,14 @@ bukkit {
     }
     register("foxac.punish.manage") {
       description = "Allows managing player punishments"
+      default = Permission.Default.OP
+    }
+    register("foxac.menu") {
+      description = "Allows opening the player menu"
+      default = Permission.Default.OP
+    }
+    register("foxac.status") {
+      description = "Allows toggling the status holograms above players"
       default = Permission.Default.OP
     }
     register("foxac.buffer.reset") {

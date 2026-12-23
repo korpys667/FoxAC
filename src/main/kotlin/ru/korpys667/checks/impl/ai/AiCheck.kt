@@ -1,6 +1,6 @@
 /*
  * This file is part of FoxAC - https://github.com/korpys667/FoxAC
- * Copyright (C) 2026 korpys667
+ * Copyright 2026 korpys667, Harmovskiy, Licensed under GPLv3.
  *
  * FoxAC is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -193,6 +193,17 @@ class AiCheck(
     return catalog.leading(labelBufferSnapshot())?.let(catalog::displayName) ?: ""
   }
 
+  private fun leadingLabelKey(): String? =
+    labelBufferSnapshot()
+      .entries
+      .filterNot { LabelKey.isReserved(it.key) }
+      .filter { it.value > 0 }
+      .maxByOrNull { it.value }
+      ?.key
+
+  private fun displayedProbability(verdict: LabelledVerdict, fallback: Double): Double =
+    leadingLabelKey()?.let { verdict.values[it] } ?: fallback
+
   private fun bufferSettings(label: String? = null): ViolationBuffer.Settings {
     val own = label?.let { configManager.aiLabelThresholds[it] }
     return ViolationBuffer.Settings(
@@ -369,7 +380,6 @@ class AiCheck(
 
     val probability = apiResponse.probability
     lastProbability = probability
-    trail.record(probability)
 
     val verdict =
       verdicts.resolve(apiResponse.probabilities, probability, apiResponse.namedProbabilities)
@@ -386,6 +396,10 @@ class AiCheck(
 
     val oldBuffer = buffer
     val crossed = feedBuffers(verdict)
+    // Same number the actionbar, alerts and monitor show: the leading label's probability,
+    // not the raw scalar, so the menus and the live display agree.
+    val shownProbability = displayedProbability(verdict, cheatProbability)
+    trail.record(shownProbability)
 
     if (buffer > suspiciousAlertBuffer && oldBuffer <= suspiciousAlertBuffer) {
       alertManager.send(
@@ -441,6 +455,7 @@ class AiCheck(
         flagged,
         labelBufferSnapshot(),
         verdict.values,
+        shownProbability,
       )
     )
   }

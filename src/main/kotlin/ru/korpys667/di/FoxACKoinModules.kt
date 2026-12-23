@@ -1,6 +1,6 @@
 /*
  * This file is part of FoxAC - https://github.com/korpys667/FoxAC
- * Copyright (C) 2026 korpys667
+ * Copyright 2026 korpys667, Harmovskiy, Licensed under GPLv3.
  *
  * FoxAC is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -31,6 +31,7 @@ import ru.korpys667.ai.AiResponseParser
 import ru.korpys667.ai.AiService
 import ru.korpys667.ai.DefaultAiService
 import ru.korpys667.ai.JacksonAiResponseParser
+import ru.korpys667.ai.PredictionLogService
 import ru.korpys667.alert.AlertManager
 import ru.korpys667.api.FoxACApi
 import ru.korpys667.api.event.FoxACEventBus
@@ -66,12 +67,14 @@ import ru.korpys667.command.commands.admin.SuspiciousCommand
 import ru.korpys667.command.commands.info.HelpCommand
 import ru.korpys667.command.commands.info.HistoryCommand
 import ru.korpys667.command.commands.info.LogsCommand
+import ru.korpys667.command.commands.info.MenuCommand
 import ru.korpys667.command.commands.info.MonitorCommand
 import ru.korpys667.command.commands.info.MonitorInfoCommand
 import ru.korpys667.command.commands.info.MonitorOutputSelector
 import ru.korpys667.command.commands.info.MonitorSettingsCommand
 import ru.korpys667.command.commands.info.ProfileCommand
 import ru.korpys667.command.commands.info.StatsCommand
+import ru.korpys667.command.commands.info.StatusCommand
 import ru.korpys667.command.commands.info.ViewCommand
 import ru.korpys667.command.handler.FoxACCommandFailureHandler
 import ru.korpys667.config.ConfigManager
@@ -81,7 +84,10 @@ import ru.korpys667.damage.DamageProcessor
 import ru.korpys667.data.CollectManager
 import ru.korpys667.database.DatabaseManager
 import ru.korpys667.debug.DebugManager
+import ru.korpys667.hologram.StatusHologramService
 import ru.korpys667.integration.WorldGuardManager
+import ru.korpys667.menu.HistoryMenu
+import ru.korpys667.menu.PlayerMenu
 import ru.korpys667.mitigation.HitStamps
 import ru.korpys667.mitigation.MitigationDamageProcessor
 import ru.korpys667.mitigation.MitigationLogStore
@@ -119,6 +125,7 @@ import ru.korpys667.platform.scheduler.PlatformScheduler
 import ru.korpys667.platform.scheduler.PlatformSchedulerFactory
 import ru.korpys667.player.ExemptManager
 import ru.korpys667.player.PlayerDataManager
+import ru.korpys667.punishment.PunishmentAnimation
 import ru.korpys667.punishment.PunishmentManager
 import ru.korpys667.redis.CrossServerAlertService
 import ru.korpys667.redis.CrossServerServices
@@ -153,6 +160,7 @@ private fun coreModule(plugin: FoxAC) = module {
 
   singleOf(::SchedulerService)
   singleOf(::FoxACCoroutines)
+  singleOf(::PunishmentAnimation)
   singleOf(::ConfigManager)
   singleOf(::TelemetryService)
   singleOf(::DetectionReporter)
@@ -175,6 +183,9 @@ private fun coreModule(plugin: FoxAC) = module {
   singleOf(::CollectManager)
   singleOf(::PersistentBufferService)
   singleOf(::WorldGuardManager)
+  singleOf(::PlayerMenu)
+  singleOf(::HistoryMenu)
+  singleOf(::StatusHologramService)
   single<RegionProvider> { get<WorldGuardManager>() }
 
   single { { get<ConfigManager>().mitigationSettings } }
@@ -253,6 +264,7 @@ private fun monitorModule() = module {
 private fun aiModule() = module {
   singleOf(::JacksonAiResponseParser).bind<AiResponseParser>()
   singleOf(::DefaultAiService).bind<AiService>()
+  singleOf(::PredictionLogService)
 }
 
 private fun apiModule() = module {
@@ -286,11 +298,13 @@ private fun infoCommandsModule() = module {
   singleOf(::HelpCommand).bind<FoxACCommand>()
   singleOf(::HistoryCommand).bind<FoxACCommand>()
   singleOf(::LogsCommand).bind<FoxACCommand>()
+  singleOf(::MenuCommand).bind<FoxACCommand>()
   singleOf(::MonitorCommand).bind<FoxACCommand>()
   singleOf(::MonitorSettingsCommand).bind<FoxACCommand>()
   singleOf(::MonitorInfoCommand).bind<FoxACCommand>()
   singleOf(::ProfileCommand).bind<FoxACCommand>()
   singleOf(::StatsCommand).bind<FoxACCommand>()
+  singleOf(::StatusCommand).bind<FoxACCommand>()
   singleOf(::ViewCommand).bind<FoxACCommand>()
 }
 
@@ -310,7 +324,7 @@ private fun checkModule() = module {
   single<CheckManager.Factory> { CheckManager.Factory { player -> CheckManager(player, get()) } }
   single<PunishmentManager.Factory> {
     PunishmentManager.Factory { player ->
-      PunishmentManager(player, get(), get(), get(), get(), get(), get(), get(), get())
+      PunishmentManager(player, get(), get(), get(), get(), get(), get(), get(), get(), get())
     }
   }
 }

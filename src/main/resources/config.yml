@@ -1,5 +1,5 @@
 # FoxAC main configuration
-# Copyright 2026 korpys667, DefineOutside and contributors, Licensed under GPLv3.
+# Copyright 2026 korpys667, Harmovskiy, Licensed under GPLv3.
 
 # Do not change this value manually.
 config-version: 5
@@ -15,7 +15,6 @@ ai:
   api-key: "ВАШ_КЛЮЧ"
   # Compress request bodies with gzip. Cuts bandwidth up to 6x.
   gzip: true
-  # Overwritten by the panel while the server is linked via /foxac connect.
   inference:
     pre-window: 32
     post-window: 32

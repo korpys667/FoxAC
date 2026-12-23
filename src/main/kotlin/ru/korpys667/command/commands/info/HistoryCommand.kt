@@ -1,6 +1,6 @@
 /*
  * This file is part of FoxAC - https://github.com/korpys667/FoxAC
- * Copyright (C) 2026 korpys667
+ * Copyright 2026 korpys667, Harmovskiy, Licensed under GPLv3.
  *
  * This file contains code derived from GrimAC.
  * The original authors of GrimAC are credited below.
@@ -36,6 +36,7 @@ import ru.korpys667.config.ConfigManager
 import ru.korpys667.config.LocaleManager
 import ru.korpys667.database.DatabaseManager
 import ru.korpys667.database.Violation
+import ru.korpys667.menu.HistoryMenu
 import ru.korpys667.scheduler.SchedulerService
 import ru.korpys667.sender.Sender
 import ru.korpys667.utils.Message
@@ -51,6 +52,7 @@ class HistoryCommand(
   private val configManager: ConfigManager,
   private val localeManager: LocaleManager,
   private val scheduler: SchedulerService,
+  private val historyMenu: HistoryMenu,
 ) : FoxACCommand {
   override fun register(manager: CommandManager<Sender>) {
     manager.buildAndRegister("foxac") {
@@ -76,6 +78,17 @@ class HistoryCommand(
       return
     }
     warnIfStorageDegraded(sender)
+
+    // Players get the history menu; the console keeps the chat output.
+    val viewer = sender.player
+    if (viewer != null) {
+      historyMenu.open(viewer, target)
+    } else {
+      showInChat(sender, target, page)
+    }
+  }
+
+  private fun showInChat(sender: Sender, target: OfflinePlayer, page: Int) {
     val targetId = target.uniqueId
 
     scheduler.runAsync {

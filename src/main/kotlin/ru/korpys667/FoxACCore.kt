@@ -1,6 +1,6 @@
 /*
  * This file is part of FoxAC - https://github.com/korpys667/FoxAC
- * Copyright (C) 2026 korpys667
+ * Copyright 2026 korpys667, Harmovskiy, Licensed under GPLv3.
  *
  * FoxAC is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -23,6 +23,7 @@ import java.util.logging.Level
 import java.util.logging.Logger
 import net.kyori.adventure.platform.bukkit.BukkitAudiences
 import org.bukkit.plugin.ServicePriority
+import ru.korpys667.ai.PredictionLogService
 import ru.korpys667.ai.label.VerdictResolver
 import ru.korpys667.alert.AlertManager
 import ru.korpys667.api.FoxACApi
@@ -66,6 +67,7 @@ constructor(
   private val scheduler: SchedulerService,
   private val telemetryService: TelemetryService,
   private val collectManager: CollectManager,
+  private val predictionLog: PredictionLogService,
   private val logger: Logger,
 ) {
   fun enable() {
@@ -75,6 +77,7 @@ constructor(
     MessageUtil.init(localeManager, adventure, plugin.logger)
 
     initializePacketRuntime()
+    predictionLog.start()
     mitigationRuntime.enable()
     monitor.runtime.enable()
     plugin.server.servicesManager.register(

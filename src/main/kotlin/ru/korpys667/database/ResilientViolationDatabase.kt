@@ -1,6 +1,6 @@
 /*
  * This file is part of FoxAC - https://github.com/korpys667/FoxAC
- * Copyright (C) 2026 korpys667
+ * Copyright 2026 korpys667, Harmovskiy, Licensed under GPLv3.
  *
  * FoxAC is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -54,6 +54,18 @@ internal class ResilientViolationDatabase(
 
   override fun getViolations(player: UUID, page: Int, limit: Int): List<Violation> {
     return execute { database -> database.getViolations(player, page, limit) }
+  }
+
+  override fun logAiPrediction(playerUUID: UUID, probability: Double, timestamp: Long) {
+    execute { database -> database.logAiPrediction(playerUUID, probability, timestamp) }
+  }
+
+  override fun getAiPredictions(playerUUID: UUID, limit: Int): List<AiPrediction> {
+    return execute { database -> database.getAiPredictions(playerUUID, limit) }
+  }
+
+  override fun pruneAiPredictions(before: Long): Int {
+    return execute { database -> database.pruneAiPredictions(before) }
   }
 
   override fun getUniqueViolatorsSince(since: Long): Int {

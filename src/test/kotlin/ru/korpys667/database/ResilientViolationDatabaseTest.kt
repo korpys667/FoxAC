@@ -1,6 +1,6 @@
 /*
  * This file is part of FoxAC - https://github.com/korpys667/FoxAC
- * Copyright (C) 2026 korpys667
+ * Copyright 2026 korpys667, Harmovskiy, Licensed under GPLv3.
  *
  * FoxAC is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -127,6 +127,14 @@ class ResilientViolationDatabaseTest {
     override fun getViolations(player: UUID, page: Int, limit: Int): List<Violation> =
       error("db down")
 
+    override fun logAiPrediction(playerUUID: UUID, probability: Double, timestamp: Long) =
+      error("db down")
+
+    override fun getAiPredictions(playerUUID: UUID, limit: Int): List<AiPrediction> =
+      error("db down")
+
+    override fun pruneAiPredictions(before: Long): Int = error("db down")
+
     override fun getUniqueViolatorsSince(since: Long): Int = error("db down")
 
     override fun recordLogin(playerUUID: UUID, timestamp: Long) = error("db down")
@@ -202,6 +210,14 @@ class ResilientViolationDatabaseTest {
 
     override fun getViolations(player: UUID, page: Int, limit: Int): List<Violation> =
       error("db down")
+
+    override fun logAiPrediction(playerUUID: UUID, probability: Double, timestamp: Long) =
+      error("db down")
+
+    override fun getAiPredictions(playerUUID: UUID, limit: Int): List<AiPrediction> =
+      error("db down")
+
+    override fun pruneAiPredictions(before: Long): Int = error("db down")
 
     override fun getUniqueViolatorsSince(since: Long): Int = error("db down")
 

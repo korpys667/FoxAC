@@ -12,34 +12,6 @@ reload-success: "<prefix> <color:#FFC857>FoxAC configuration reloaded.</color>"
 storage:
   degraded: "<prefix> <color:#FFB74D>Persistent storage is unavailable. FoxAC is using temporary storage for data. It will disappear after a restart.</color>"
 
-connect:
-  disabled: "<prefix> <color:#FF6B3D>Connecting is disabled: set</color> <white>connect.panel-url</white> <color:#FF6B3D>in config.yml.</color>"
-  console-only: "<prefix> <color:#FF6B3D>For security, manage the panel link from the server console.</color>"
-  insecure-url: "<prefix> <color:#FF6B3D>Refusing to send credentials over an insecure URL.</color> <gray>Use https for</gray> <white>connect.panel-url</white><gray>.</gray>"
-  start: "<prefix> <white>To link this server,</white> <link><color:#FFCC80><u>click here</u></color></link><white>.</white>"
-  url: "<prefix> <gray>Or open</gray> <white><url></white> <gray>and enter</gray> <color:#FFC857><code></color>"
-  waiting: "<prefix> <color:#FFB74D>Waiting for you to authorize in the panel...</color>"
-  restarted: "<prefix> <gray>Cancelled the previous link request.</gray>"
-  success: "<prefix> <color:#FFC857>Connected!</color> <gray>This server is linked to</gray> <white><server></white><gray>.</gray>"
-  denied: "<prefix> <color:#FF6B3D>Connection was declined in the panel.</color>"
-  expired: "<prefix> <color:#FF6B3D>The code expired.</color> <gray>Run</gray> <white>/foxac connect</white> <gray>again.</gray>"
-  error: "<prefix> <color:#FF6B3D>Connect failed:</color> <white><reason></white>"
-  disconnect-confirm: "<prefix> <color:#FFB74D>This removes the server's address from the panel and clears the local key.</color> <gray>Run</gray> <white>/foxac disconnect confirm</white> <gray>within 30s to proceed.</gray>"
-  disconnect-no-pending: "<prefix> <gray>Nothing to confirm. Run</gray> <white>/foxac disconnect</white> <gray>first.</gray>"
-  disconnect-success: "<prefix> <color:#FFC857>Disconnected.</color> <gray>This server's IP was removed from the panel and the local key cleared.</gray>"
-  disconnect-local-only: "<prefix> <color:#FFB74D>Local link removed, but the panel could not be reached.</color> <gray>Revoke this server in the panel manually.</gray>"
-  disconnect-nothing: "<prefix> <gray>This server is not linked.</gray>"
-  status-header: "<gradient:#FF8C00:#FFD580>--- FoxAC connection ---</gradient>"
-  status-linked: "<color:#FFC857> ▶ Linked to <white><server></white></color>"
-  status-key: "<gray> Key: <white><key></white></gray>"
-  status-server-url: "<gray> Inference: <white><url></white></gray>"
-  status-quota: "<gray> Usage: <white><used>%/100%</white></gray>"
-  status-quota-unavailable: "<gray> Usage: <white>unknown</white></gray>"
-  status-model: "<gray> Model: <white><model></white></gray>"
-  status-not-linked: "<prefix> <gray>This server is not linked. Run</gray> <white>/foxac connect</white><gray>.</gray>"
-  link-success: "<prefix> <color:#FFC857>Linked!</color> <gray>This server is now linked to</gray> <white><server></white><gray>.</gray>"
-  link-invalid: "<prefix> <color:#FF6B3D>Invalid or expired code.</color> <gray>Generate a new one in the panel.</gray>"
-
 mitigations:
   disabled: "<prefix> <gray>Mitigations are switched off in the config.</gray>"
   nobody: "<prefix> <gray>Nobody is being mitigated right now.</gray>"
@@ -218,6 +190,18 @@ view:
   enabled: "<prefix> <color:#FFC857>Observation mode is now enabled.</color>"
   disabled: "<prefix> <color:#FFB74D>Observation mode is now disabled.</color>"
 
+menu:
+  title: "<gold>FoxAC</gold> <dark_gray>|</dark_gray> <white>Players</white>"
+  item-name: "<gold><player></gold>"
+  last-checks: "<gray>Last checks:</gray>"
+  average-risk: "<gray>Average risk:</gray>"
+  click-hint: "<green>Click to watch this player</green>"
+  no-data: "<gray>No AI detections yet</gray>"
+
+status:
+  enabled: "<prefix> <color:#FFC857>Status holograms enabled.</color>"
+  disabled: "<prefix> <color:#FFB74D>Status holograms disabled.</color>"
+
 brand:
   alerts-enabled: "<prefix> <color:#FFE0B2>Client Alerts</color> <color:#FFC857>enabled</color>."
   alerts-disabled: "<prefix> <color:#FFE0B2>Client Alerts</color> <color:#FF6B3D>disabled</color>."
@@ -252,6 +236,8 @@ profile:
 history:
   disabled: "<prefix> <color:#FF6B3D>History subsystem is disabled!</color>"
   header: "<prefix> <color:#FFA726>Showing logs for</color> <white><player></white> <gray>(<page>/<max_pages>)</gray>"
+  menu-title: "<gold>FoxAC</gold> <dark_gray>|</dark_gray> <white>History: <player></white>"
+  menu-header: "<gray>Prob. | Time</gray>"
   entry: "<prefix> <server><color:#FFA726>Failed</color> <hover:show_text:'<gray>Details: <white><verbose></white><labels_line><newline><gray>Buffer: <white><buffer></white><newline><gray>Suspicion: <white><score></white><newline><gray>Windows: <white><windows></white><gray>, over 0.9: <white><high></white><newline><gray>Last minute: <white><trail></white>'><white><check></white> <dark_gray>[<color:#FF6B3D>x<vl></color>]</dark_gray></hover> <dark_gray>(<color:#FFC857><timeago></color>)</dark_gray>"
   no-violations: "<prefix> <gray>No violations found for this player.</gray>"
 
@@ -263,6 +249,9 @@ logs:
 punish:
   no-group: "<prefix> <color:#FF6B3D>No punishment group matches</color> <white><check_name></white> <gray>on</gray> <white><player></white><gray>, so the detection was not acted on. Check punishments.yml.</gray>"
   reset-success: "<prefix> <color:#FFC857>Reset punishments for</color> <white><player></white>."
+  animation-started: "<prefix> <color:#FFC857>The <white><animation></white> animation started for</color> <white><player></white><color:#FFC857>.</color>"
+  animation-running: "<prefix> <color:#FFB74D>A punishment animation is already running for</color> <white><player></white><color:#FFB74D>.</color>"
+  unknown-animation: "<prefix> <color:#FF6B3D>Unknown animation <white><animation></white></color><gray>. Available:</gray> <white><options></white>"
 
 buffer:
   reset-all: "<prefix> <color:#FFC857>Cleared <white><count></white> buffer(s) for</color> <white><player></white><gray>: <labels></gray>"
@@ -328,11 +317,14 @@ help:
   - " <color:#FFA726>/<command> monitor <player></color> <gray>- Live AI monitor for a player</gray>"
   - " <color:#FFA726>/<command> monitor help</color> <gray>- All monitor commands and outputs</gray>"
   - " <color:#FFA726>/<command> view</color> <gray>- Toggle observation mode for all players</gray>"
+  - " <color:#FFA726>/<command> menu</color> <gray>- Open the player menu</gray>"
+  - " <color:#FFA726>/<command> status</color> <gray>- Toggle holograms with live AI probabilities above players</gray>"
   - " <color:#FFA726>/<command> history <player> [page]</color> <gray>- View a player's violation history</gray>"
   - " <color:#FFA726>/<command> logs [page]</color> <gray>- View recent violations</gray>"
   - " <color:#FFA726>/<command> stats</color> <gray>- View server statistics</gray>"
   - " <color:#FFA726>/<command> dc <start|stop|cancel|status></color> <gray>- Manage data collection sessions</gray>"
   - " <color:#FFA726>/<command> punish reset <player></color> <gray>- Reset all of a player's violation levels</gray>"
+  - " <color:#FFA726>/<command> punish <player> [phoenix|vortex|tempest]</color> <gray>- Play the punishment animation</gray>"
   - " <color:#FFA726>/<command> exempt</color> <gray>- Exempt a player from checks</gray>"
   - " <color:#FFA726>/<command> mitigations [player]</color> <gray>- Who is being mitigated, and why</gray>"
   - " <color:#FFA726>/<command> mitigations history <player></color> <gray>- Past mitigations for a player</gray>"
@@ -340,9 +332,6 @@ help:
   - " <color:#FFA726>/<command> mitigations alerts</color> <gray>- Toggle mitigation alerts</gray>"
   - " <color:#FFA726>/<command> mitigations clear <player></color> <gray>- Reset a player's suspicion</gray>"
   - " <color:#FFA726>/<command> reload</color> <gray>- Reload the configuration</gray>"
-  - " <color:#FFA726>/<command> connect</color> <gray>- Link this server to the FoxAC panel</gray>"
-  - " <color:#FFA726>/<command> disconnect</color> <gray>- Unlink this server from the panel</gray>"
-  - " <color:#FFA726>/<command> connect status</color> <gray>- Show the panel connection status</gray>"
   - " <color:#FFA726>/<command> help</color> <gray>- View this help message</gray>"
 
 internal:

@@ -1,6 +1,6 @@
 /*
  * This file is part of FoxAC - https://github.com/korpys667/FoxAC
- * Copyright (C) 2026 korpys667
+ * Copyright 2026 korpys667, Harmovskiy, Licensed under GPLv3.
  *
  * FoxAC is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -138,6 +138,8 @@ enum class Message(val path: String) {
   HISTORY_HEADER("history.header"),
   HISTORY_ENTRY("history.entry"),
   HISTORY_NO_VIOLATIONS("history.no-violations"),
+  HISTORY_MENU_TITLE("history.menu-title"),
+  HISTORY_MENU_HEADER("history.menu-header"),
 
   // Logs
   LOGS_HEADER("logs.header"),
@@ -146,6 +148,9 @@ enum class Message(val path: String) {
 
   // Punish
   PUNISH_RESET_SUCCESS("punish.reset-success"),
+  PUNISH_ANIMATION_STARTED("punish.animation-started"),
+  PUNISH_ANIMATION_RUNNING("punish.animation-running"),
+  PUNISH_UNKNOWN_ANIMATION("punish.unknown-animation"),
   BUFFER_RESET_ALL("buffer.reset-all"),
   BUFFER_RESET_LABEL("buffer.reset-label"),
   BUFFER_RESET_EMPTY("buffer.reset-empty"),
@@ -201,6 +206,18 @@ enum class Message(val path: String) {
 
   // Help
   HELP_MESSAGE("help"),
+
+  // Menu
+  MENU_TITLE("menu.title"),
+  MENU_ITEM_NAME("menu.item-name"),
+  MENU_LAST_CHECKS("menu.last-checks"),
+  MENU_AVERAGE_RISK("menu.average-risk"),
+  MENU_CLICK_HINT("menu.click-hint"),
+  MENU_NO_DATA("menu.no-data"),
+
+  // Status holograms
+  STATUS_ENABLED("status.enabled"),
+  STATUS_DISABLED("status.disabled"),
 
   // Internal
   INTERNAL_ERROR("internal.error"),

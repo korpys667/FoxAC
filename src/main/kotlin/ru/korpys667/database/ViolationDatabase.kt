@@ -1,6 +1,6 @@
 /*
  * This file is part of FoxAC - https://github.com/korpys667/FoxAC
- * Copyright (C) 2026 korpys667
+ * Copyright 2026 korpys667, Harmovskiy, Licensed under GPLv3.
  *
  * This file contains code derived from GrimAC.
  * The original authors of GrimAC are credited below.
@@ -40,6 +40,12 @@ interface ViolationDatabase {
   fun getLogCount(player: UUID): Int
 
   fun getViolations(player: UUID, page: Int, limit: Int): List<Violation>
+
+  fun logAiPrediction(playerUUID: UUID, probability: Double, timestamp: Long)
+
+  fun getAiPredictions(playerUUID: UUID, limit: Int): List<AiPrediction>
+
+  fun pruneAiPredictions(before: Long): Int
 
   fun getUniqueViolatorsSince(since: Long): Int
 

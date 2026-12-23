@@ -1,6 +1,6 @@
 /*
  * This file is part of FoxAC - https://github.com/korpys667/FoxAC
- * Copyright (C) 2026 korpys667
+ * Copyright 2026 korpys667, Harmovskiy, Licensed under GPLv3.
  *
  * FoxAC is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -26,6 +26,7 @@ import ru.korpys667.player.FoxACPlayer
 
 private const val MAX_IN_MEMORY_VIOLATIONS = 5000
 private const val MAX_IN_MEMORY_MITIGATIONS = 500
+private const val MAX_IN_MEMORY_PREDICTIONS = 5000
 
 @Suppress("TooManyFunctions")
 internal class InMemoryViolationDatabase(private val configManager: ConfigManager) :
@@ -42,6 +43,8 @@ internal class InMemoryViolationDatabase(private val configManager: ConfigManage
   private val mitigationLogLock = Any()
   private val violations = ArrayDeque<Violation>()
   private val violationsLock = Any()
+  private val aiPredictions = ArrayDeque<Pair<UUID, AiPrediction>>()
+  private val aiPredictionsLock = Any()
 
   override fun logAlert(
     player: FoxACPlayer,
@@ -85,6 +88,42 @@ internal class InMemoryViolationDatabase(private val configManager: ConfigManage
       .asSequence()
       .filter { violation -> violation.playerUUID == player }
       .page(page, limit)
+  }
+
+  override fun logAiPrediction(playerUUID: UUID, probability: Double, timestamp: Long) {
+    synchronized(aiPredictionsLock) {
+      aiPredictions.addFirst(
+        playerUUID to AiPrediction(probability, Instant.ofEpochMilli(timestamp))
+      )
+      while (aiPredictions.size > MAX_IN_MEMORY_PREDICTIONS) {
+        aiPredictions.removeLast()
+      }
+    }
+  }
+
+  override fun getAiPredictions(playerUUID: UUID, limit: Int): List<AiPrediction> {
+    synchronized(aiPredictionsLock) {
+      return aiPredictions
+        .asSequence()
+        .filter { (uuid, _) -> uuid == playerUUID }
+        .map { (_, prediction) -> prediction }
+        .take(limit)
+        .toList()
+    }
+  }
+
+  override fun pruneAiPredictions(before: Long): Int {
+    synchronized(aiPredictionsLock) {
+      var removed = 0
+      val iterator = aiPredictions.iterator()
+      while (iterator.hasNext()) {
+        if (iterator.next().second.createdAt.toEpochMilli() < before) {
+          iterator.remove()
+          removed++
+        }
+      }
+      return removed
+    }
   }
 
   override fun getUniqueViolatorsSince(since: Long): Int {

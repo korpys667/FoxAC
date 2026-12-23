@@ -1,6 +1,6 @@
 /*
  * This file is part of FoxAC - https://github.com/korpys667/FoxAC
- * Copyright (C) 2026 korpys667
+ * Copyright 2026 korpys667, Harmovskiy, Licensed under GPLv3.
  *
  * This file contains code derived from GrimAC.
  * The original authors of GrimAC are credited below.
@@ -755,7 +755,10 @@ class PacketListener(
     when (event.packetType) {
       PacketType.Play.Server.ENTITY_VELOCITY -> {
         val vel = WrapperPlayServerEntityVelocity(event)
-        if (vel.entityId == foxacPlayer.entityId) {
+        // A punishment show drives the player with one velocity packet per tick. Those are not
+        // knockback, and instrumenting each one would send two extra transactions per tick that
+        // the client has to answer with two extra packets.
+        if (vel.entityId == foxacPlayer.entityId && !isAnimating(foxacPlayer)) {
           val velocity = vel.velocity
           foxacPlayer.sendTransaction()
           foxacPlayer.latencyUtils.addRealTimeTask(
@@ -880,6 +883,11 @@ class PacketListener(
       }
       else -> Unit
     }
+  }
+
+  private fun isAnimating(foxacPlayer: FoxACPlayer): Boolean {
+    val player = foxacPlayer.playerOrNull ?: return false
+    return foxacPlayer.punishmentManager.isAnimating(player)
   }
 
   private fun handlePotionEffect(tracking: TrackingState, potionType: PotionType?, amplifier: Int) {
